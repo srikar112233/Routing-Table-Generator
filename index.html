@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  #result {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .table-wrapper {
+    border: 1px solid #ccc;
+    padding: 10px;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  th, td {
+    border: 1px solid black;
+    padding: 4px 8px;
+    text-align: center;
+  }
+
+  h4 {
+    margin: 0 0 10px 0;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<h3>Routing Table Generator</h3>
+
+<label>Nodes (comma-separated):</label><br>
+<input id="nodes"><br><br>
+
+<label>Edges (one per line, e.g., A B):</label><br>
+<textarea id="edges" rows="6" cols="30"></textarea><br><br>
+
+<button onclick="generate()">Generate</button>
+
+<div id="result"></div>
+
+<script>
+function generate() {
+  let nodes = document.getElementById("nodes").value.split(",").map(n => n.trim());
+  let edges = document.getElementById("edges").value.trim().split("\n");
+
+  let graph = {};
+  for (let n of nodes) graph[n] = [];
+  for (let e of edges) {
+    let [a, b] = e.trim().split(" ");
+    graph[a].push(b);
+    graph[b].push(a);
+  }
+
+  let out = "";
+  for (let start of nodes) {
+    let q = [start], visited = {}, prev = {};
+    visited[start] = true;
+
+    while (q.length) {
+      let cur = q.shift();
+      for (let n of graph[cur]) {
+        if (!visited[n]) {
+          visited[n] = true;
+          prev[n] = cur;
+          q.push(n);
+        }
+      }
+    }
+
+    let table = `<div class="table-wrapper"><h4>${start}'s Table</h4><table>
+        <tr>
+            <th>Dest</th>
+            <th>Line</th>
+        </tr>`;
+    for (let end of nodes) {
+      if (end === start) {
+        table += `<tr><td>${end}</td><td>-</td></tr>`;
+      } else if (!(end in prev)) {
+        table += `<tr><td>${end}</td><td>-</td></tr>`; 
+      } else {
+        let hop = end;
+        while (prev[hop] !== start) {
+          hop = prev[hop];
+        }
+        table += `<tr><td>${end}</td><td>${hop}</td></tr>`;
+      }
+    }
+    table += "</table></div>";
+    out += table;
+  }
+
+  document.getElementById("result").innerHTML = out;
+}
+</script>
+
+</body>
+</html>
+
